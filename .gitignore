@@ -1,0 +1,16 @@
+# makepkg build directories and outputs
+/packages/*/src/
+/packages/*/pkg/
+/packages/*/*.pkg.tar
+/packages/*/*.pkg.tar.*
+/packages/*/*.log
+/packages/*/*.sig
+/packages/*/.BUILDINFO
+/packages/*/.MTREE
+
+# Editor / OS noise
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db

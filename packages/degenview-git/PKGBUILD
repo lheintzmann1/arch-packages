@@ -1,0 +1,90 @@
+# Maintainer: Lucas Heintzmann
+pkgname=degenview-git
+_pkgname=degenview
+pkgver=0.6.0.rc.50.r3.6673faff7
+pkgrel=1
+pkgdesc="Native market dashboard and TradingView alternative (Git main branch)"
+arch=('x86_64' 'aarch64')
+url="https://github.com/degenview/degenview"
+license=('GPL-3.0-only')
+depends=(
+  'alsa-lib'
+  'fontconfig'
+  'freetype2'
+  'gcc-libs'
+  'glibc'
+  'libglvnd'
+  'libx11'
+  'libxcb'
+  'libxcursor'
+  'libxi'
+  'libxinerama'
+  'libxkbcommon'
+  'libxrandr'
+  'vulkan-icd-loader'
+  'wayland'
+)
+makedepends=(
+  'clang'
+  'cmake'
+  'git'
+  'ninja'
+  'pkgconf'
+)
+optdepends=(
+  'gnome-keyring: Secret Service implementation for credential storage'
+  'xdg-desktop-portal: portal-based file chooser integration'
+)
+source=("git+https://github.com/degenview/degenview.git#branch=main")
+sha256sums=('SKIP')
+provides=('degenview')
+conflicts=('degenview')
+
+# Keep the release's own Rust LTO settings; do not let makepkg inject a second LTO mode.
+options=('!lto')
+
+pkgver() {
+  cd "$_pkgname"
+  git describe --tags --long --match 'v[0-9]*' 2>/dev/null \
+    | sed -E 's/^v//; s/-([0-9]+)-g/.r\1./; s/-/./g' \
+    || printf '0.0.0.r%s' "$(git rev-parse --short HEAD)"
+}
+
+build() {
+  cd "$_pkgname"
+
+  # Rustup-managed toolchains are not registered as pacman packages, so makepkg
+  # cannot resolve cargo/rust as makedepends. Check the actual executables instead.
+  if ! command -v cargo >/dev/null 2>&1 || ! command -v rustc >/dev/null 2>&1; then
+    error 'Rust and Cargo 1.95 or newer are required. Install a toolchain with rustup and ensure ~/.cargo/bin is on PATH.'
+    return 1
+  fi
+
+  local cargo_version rustc_version
+  cargo_version="$(cargo --version | awk '{print $2}')"
+  rustc_version="$(rustc --version | awk '{print $2}')"
+
+  if (( $(vercmp "$cargo_version" '1.95.0') < 0 )); then
+    error 'Cargo 1.95.0 or newer is required (found %s).' "$cargo_version"
+    return 1
+  fi
+  if (( $(vercmp "$rustc_version" '1.95.0') < 0 )); then
+    error 'rustc 1.95.0 or newer is required (found %s).' "$rustc_version"
+    return 1
+  fi
+
+  cargo build --release --locked
+}
+
+package() {
+  cd "$_pkgname"
+
+  install -Dm755 target/release/degenview \
+    "$pkgdir/usr/bin/degenview"
+  install -Dm644 packaging/degenview.desktop \
+    "$pkgdir/usr/share/applications/degenview.desktop"
+  install -Dm644 assets/brand/DegenView-512.png \
+    "$pkgdir/usr/share/icons/hicolor/512x512/apps/degenview.png"
+  install -Dm644 LICENSE.md \
+    "$pkgdir/usr/share/licenses/$pkgname/LICENSE.md"
+}

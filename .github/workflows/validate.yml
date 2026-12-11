@@ -1,0 +1,21 @@
+name: Validate package recipes
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  shell-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Check PKGBUILD and helper-script shell syntax
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n scripts/build-package.sh scripts/check-packages.sh
+          for file in packages/*/PKGBUILD; do
+            [[ -f "$file" ]] || continue
+            bash -n "$file"
+          done
